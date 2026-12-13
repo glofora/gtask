@@ -6,6 +6,7 @@ use App\Models\CardAttachment;
 use App\Models\CardComment;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Str;
 
 class RbacService
 {
@@ -201,5 +202,29 @@ class RbacService
     public function canManageWorkspaceMembers(User $user): bool
     {
         return in_array($user->role, [User::ROLE_ADMIN, User::ROLE_MANAGER], true);
+    }
+
+    /**
+     * Determine whether the user's email matches ACCOUNT_APPROVAL_EMAIL or UPLOAD_LIMIT_REQUEST_EMAIL.
+     */
+    public function isPlatformOperator(User $user): bool
+    {
+        $email = Str::lower(trim((string) $user->email));
+        if ($email === '') {
+            return false;
+        }
+
+        $configured = collect([
+            config('gtask.account_approval_email'),
+            config('gtask.upload_limit_request_email'),
+            config('gtask.approval_email'),
+            config('gtask.request_email'),
+        ])
+            ->filter(fn ($value): bool => is_string($value) && trim($value) !== '')
+            ->map(fn (string $value): string => Str::lower(trim($value)))
+            ->unique()
+            ->all();
+
+        return in_array($email, $configured, true);
     }
 }

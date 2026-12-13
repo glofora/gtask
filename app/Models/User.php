@@ -21,6 +21,9 @@ use Illuminate\Notifications\Notifiable;
     'job_title',
     'role',
     'is_active',
+    'is_approved',
+    'approved_at',
+    'daily_upload_limit_mb',
     'avatar_color',
     'avatar_url',
     'auth_provider',
@@ -34,8 +37,11 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_MANAGER = 'manager';
+
     public const ROLE_MEMBER = 'member';
+
     public const ROLE_VIEWER = 'viewer';
 
     public const ROLES = [
@@ -50,7 +56,10 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'approved_at' => 'datetime',
             'is_active' => 'boolean',
+            'is_approved' => 'boolean',
+            'daily_upload_limit_mb' => 'integer',
             'password' => 'hashed',
         ];
     }

@@ -6,6 +6,7 @@ use App\Models\Card;
 use App\Models\CardAttachment;
 use App\Services\BoardStateService;
 use App\Services\RbacService;
+use App\Services\UploadQuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,8 +21,8 @@ class CardAttachmentController extends Controller
     public function __construct(
         private readonly BoardStateService $state,
         private readonly RbacService $rbac,
-    ) {
-    }
+        private readonly UploadQuotaService $quota,
+    ) {}
 
     public function store(Request $request, Card $card): JsonResponse
     {
@@ -44,6 +45,22 @@ class CardAttachmentController extends Controller
 
         /** @var UploadedFile $file */
         $file = $validated['file'];
+        $quotaCheck = $this->quota->checkCanUpload($actor, (int) $file->getSize());
+
+        if (! $quotaCheck['allowed']) {
+            return response()->json([
+                'message' => "Daily upload limit reached ({$quotaCheck['limit_mb']} MB/day). Send a request to extend your upload limit.",
+                'limit_reached' => true,
+                'can_request_extension' => filled(config('gtask.request_email') ?: config('gtask.approval_email')),
+                'quota' => [
+                    'used_bytes' => $quotaCheck['used_bytes'],
+                    'limit_bytes' => $quotaCheck['limit_bytes'],
+                    'limit_mb' => $quotaCheck['limit_mb'],
+                    'remaining_bytes' => $quotaCheck['remaining_bytes'],
+                ],
+            ], 429);
+        }
+
         $mime = (string) ($file->getMimeType() ?: $file->getClientMimeType() ?: 'application/octet-stream');
         $isImage = str_starts_with($mime, 'image/');
         $rawOriginalSize = $validated['original_size_bytes'] ?? $file->getSize();

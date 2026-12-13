@@ -130,6 +130,12 @@
                 <p class="mt-0.5">Sign in using the admin email configured in your <code>.env</code> file or Continue with Google.</p>
             </div>
         @endif
+
+        <div class="mt-5">
+            @include('partials.support-links')
+        </div>
     </div>
+
+    @include('partials.whatsapp-fab')
 </body>
 </html>

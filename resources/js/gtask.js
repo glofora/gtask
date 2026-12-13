@@ -10,6 +10,7 @@ export function gtaskApp(initialState) {
         activeUser: initialState.active_user,
         isImpersonating: Boolean(initialState.is_impersonating),
         canSwitchSession: Boolean(initialState.can_switch_session),
+        isPlatformOperator: Boolean(initialState.is_platform_operator),
         demoMode: Boolean(initialState.demo_mode),
         permissions: initialState.permissions,
         roles: initialState.roles,
@@ -17,6 +18,9 @@ export function gtaskApp(initialState) {
         users: initialState.users || [],
         invitations: initialState.invitations || [],
         workspaces: initialState.workspaces || [],
+        governance: initialState.governance || null,
+        clientLimitDrafts: {},
+        limitRequestDrafts: {},
 
         // Navigation & UI state
         activeView: 'board', // 'board' | 'calendar' | 'rbac'
@@ -110,6 +114,19 @@ export function gtaskApp(initialState) {
             whatsappUrl: '',
         },
 
+        uploadLimitModal: {
+            open: false,
+            usedBytes: 0,
+            limitBytes: 100 * 1024 * 1024,
+            limitMb: 100,
+            requestedLimitMb: 200,
+            reason: '',
+            canRequestExtension: true,
+            busy: false,
+            sent: false,
+            error: '',
+        },
+
         toast: {
             show: false,
             type: 'success', // 'success' | 'error'
@@ -140,6 +157,7 @@ export function gtaskApp(initialState) {
             }
 
             this.syncDefaultCalendarDate();
+            this.syncGovernanceDrafts();
 
             const params = new URLSearchParams(window.location.search);
             const targetCardId = Number(params.get('card'));
@@ -197,6 +215,7 @@ export function gtaskApp(initialState) {
             this.activeUser = newState.active_user;
             this.isImpersonating = Boolean(newState.is_impersonating);
             this.canSwitchSession = Boolean(newState.can_switch_session);
+            this.isPlatformOperator = Boolean(newState.is_platform_operator);
             this.demoMode = Boolean(newState.demo_mode);
             this.permissions = newState.permissions;
             this.roles = newState.roles;
@@ -204,6 +223,8 @@ export function gtaskApp(initialState) {
             this.users = newState.users || [];
             this.invitations = newState.invitations || [];
             this.workspaces = newState.workspaces || [];
+            this.governance = newState.governance || null;
+            this.syncGovernanceDrafts();
 
             if (!this.workspaces.some((w) => w.id === this.activeWorkspaceId)) {
                 this.activeWorkspaceId = this.workspaces[0]?.id ?? null;
@@ -963,6 +984,10 @@ export function gtaskApp(initialState) {
 
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) {
+                        if (res.status === 429 && data.limit_reached) {
+                            this.openUploadLimitModal(data);
+                            break;
+                        }
                         const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
                         this.notify(firstError || data.message || `Upload failed for ${rawFile.name}`, 'error');
                         continue;
@@ -985,6 +1010,64 @@ export function gtaskApp(initialState) {
             const res = await this.api(`/api/attachments/${att.id}`, 'DELETE');
             this.applyState(res.state);
             this.notify('Attachment removed.');
+        },
+
+        openUploadLimitModal(data = {}) {
+            const quota = data.quota || {};
+            const limitMb = Number(quota.limit_mb || 100);
+            this.uploadLimitModal = {
+                open: true,
+                usedBytes: Number(quota.used_bytes || 0),
+                limitBytes: Number(quota.limit_bytes || limitMb * 1024 * 1024),
+                limitMb,
+                requestedLimitMb: limitMb + 100,
+                reason: '',
+                canRequestExtension: data.can_request_extension !== false,
+                busy: false,
+                sent: false,
+                error: '',
+            };
+        },
+
+        closeUploadLimitModal() {
+            this.uploadLimitModal.open = false;
+        },
+
+        async submitUploadLimitRequest() {
+            if (this.uploadLimitModal.busy || !this.uploadLimitModal.canRequestExtension) return;
+            this.uploadLimitModal.busy = true;
+            this.uploadLimitModal.error = '';
+
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const res = await fetch('/api/upload-limit/request', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+                    },
+                    body: JSON.stringify({
+                        requested_limit_mb: Number(this.uploadLimitModal.requestedLimitMb),
+                        reason: this.uploadLimitModal.reason,
+                    }),
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const firstError = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    this.uploadLimitModal.error = firstError || data.message || 'Unable to send limit extension request.';
+                    return;
+                }
+
+                this.uploadLimitModal.sent = true;
+                this.notify(data.message || 'Extension request sent to administrator.');
+            } catch (e) {
+                this.uploadLimitModal.error = 'Network error while sending limit extension request.';
+            } finally {
+                this.uploadLimitModal.busy = false;
+            }
         },
 
         get visibleCardComments() {
@@ -1241,6 +1324,62 @@ export function gtaskApp(initialState) {
             this.notify('Workspace assignments updated.');
         },
 
+        syncGovernanceDrafts() {
+            if (!this.governance) return;
+            const clientDrafts = {};
+            for (const c of this.governance.clients || []) {
+                clientDrafts[c.id] = Number(c.daily_upload_limit_mb || 100);
+            }
+            this.clientLimitDrafts = clientDrafts;
+
+            const reqDrafts = {};
+            for (const r of this.governance.limit_requests || []) {
+                reqDrafts[r.id] = Number(r.requested_limit_mb || 200);
+            }
+            this.limitRequestDrafts = reqDrafts;
+        },
+
+        async approveAccount(userId) {
+            const res = await this.api(`/api/governance/accounts/${userId}/approve`, 'POST');
+            this.applyState(res.state);
+            this.notify(res.message || 'Account approved.');
+        },
+
+        async rejectAccount(userId) {
+            if (!confirm('Deactivate this user account?')) return;
+            const res = await this.api(`/api/governance/accounts/${userId}/reject`, 'POST');
+            this.applyState(res.state);
+            this.notify(res.message || 'Account deactivated.');
+        },
+
+        async approveLimitRequest(req) {
+            const approvedLimitMb = Number(this.limitRequestDrafts[req.id] || req.requested_limit_mb);
+            const res = await this.api(`/api/governance/limit-requests/${req.id}/approve`, 'POST', {
+                approved_limit_mb: approvedLimitMb,
+            });
+            this.applyState(res.state);
+            this.notify(res.message || 'Limit extension approved.');
+        },
+
+        async rejectLimitRequest(req) {
+            const res = await this.api(`/api/governance/limit-requests/${req.id}/reject`, 'POST');
+            this.applyState(res.state);
+            this.notify(res.message || 'Limit extension rejected.');
+        },
+
+        async saveClientUploadLimit(client, limitMb) {
+            const parsed = Number(limitMb);
+            if (!Number.isFinite(parsed) || parsed < 1) {
+                this.notify('Please enter a valid daily limit in MB (minimum 1 MB).', 'error');
+                return;
+            }
+            const res = await this.api(`/api/governance/clients/${client.id}/upload-limit`, 'PATCH', {
+                daily_upload_limit_mb: parsed,
+            });
+            this.applyState(res.state);
+            this.notify(res.message || 'Client daily limit updated.');
+        },
+
         async refreshBootstrap() {
             const state = await this.api('/api/bootstrap');
             this.applyState(state);
@@ -1287,6 +1426,7 @@ export function gtaskApp(initialState) {
             this.applyState(res.state);
             this.activeWorkspaceId = res.state.workspaces[0]?.id ?? null;
             this.syncDefaultCalendarDate();
+            this.syncGovernanceDrafts();
             this.notify('Demo data restored.');
         },
     };

@@ -10,14 +10,19 @@ use Illuminate\View\View;
 
 class BoardController extends Controller
 {
-    public function __construct(private readonly BoardStateService $state)
-    {
-    }
+    public function __construct(private readonly BoardStateService $state) {}
 
     public function index(Request $request): View
     {
+        $realUser = $request->user();
+        if ($realUser && ! $realUser->is_approved) {
+            return view('auth.pending-approval', [
+                'user' => $realUser,
+            ]);
+        }
+
         $actor = $this->state->resolveActor($request);
-        $bootstrap = $this->state->buildBootstrap($actor, $request->user());
+        $bootstrap = $this->state->buildBootstrap($actor, $realUser);
 
         return view('gtask', [
             'bootstrap' => $bootstrap,

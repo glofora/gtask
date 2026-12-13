@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\OtpController;
@@ -11,8 +12,10 @@ use App\Http\Controllers\CardCommentController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\ChecklistItemController;
 use App\Http\Controllers\DataPortabilityController;
+use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\UploadLimitRequestController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,11 +46,19 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Signed One-Click Approval Routes (from .env notification emails)
+Route::middleware('signed')->prefix('approvals')->group(function (): void {
+    Route::get('/admin/{user}', [ApprovalController::class, 'approveAdmin'])->name('approvals.admin.approve');
+    Route::get('/upload-limit/{user}/{limitMb}', [ApprovalController::class, 'approveUploadLimit'])
+        ->whereNumber('limitMb')
+        ->name('approvals.upload-limit.approve');
+});
+
 // Authenticated gTask Workspace Routes
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/', [BoardController::class, 'index'])->name('home');
 
-    Route::prefix('api')->middleware('throttle:api')->group(function (): void {
+    Route::prefix('api')->middleware(['approved', 'throttle:api'])->group(function (): void {
         Route::get('/bootstrap', [BoardController::class, 'bootstrap'])->name('api.bootstrap');
         Route::post('/session/switch-user', [BoardController::class, 'switchUser'])->name('api.session.switch');
         Route::post('/session/exit-preview', [BoardController::class, 'exitPreview'])->name('api.session.exit-preview');
@@ -78,6 +89,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/cards/{card}/attachments', [CardAttachmentController::class, 'store'])->name('api.attachments.store');
         Route::get('/attachments/{attachment}/download', [CardAttachmentController::class, 'show'])->name('api.attachments.show');
         Route::delete('/attachments/{attachment}', [CardAttachmentController::class, 'destroy'])->name('api.attachments.destroy');
+        Route::post('/upload-limit/request', [UploadLimitRequestController::class, 'store'])->name('api.upload-limit.request');
 
         // Card Comments
         Route::post('/cards/{card}/comments', [CardCommentController::class, 'store'])->name('api.comments.store');
@@ -98,5 +110,15 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/export', [DataPortabilityController::class, 'export'])->name('api.export');
         Route::post('/import', [DataPortabilityController::class, 'import'])->name('api.import');
         Route::post('/reset-demo', [DataPortabilityController::class, 'resetDemo'])->name('api.reset-demo');
+
+        // Platform Governance (ACCOUNT_APPROVAL_EMAIL / UPLOAD_LIMIT_REQUEST_EMAIL operator only)
+        Route::prefix('governance')->middleware('platform.operator')->group(function (): void {
+            Route::get('/', [GovernanceController::class, 'index'])->name('api.governance.index');
+            Route::post('/accounts/{user}/approve', [GovernanceController::class, 'approveAccount'])->name('api.governance.accounts.approve');
+            Route::post('/accounts/{user}/reject', [GovernanceController::class, 'rejectAccount'])->name('api.governance.accounts.reject');
+            Route::post('/limit-requests/{limitRequest}/approve', [GovernanceController::class, 'approveLimitRequest'])->name('api.governance.limit-requests.approve');
+            Route::post('/limit-requests/{limitRequest}/reject', [GovernanceController::class, 'rejectLimitRequest'])->name('api.governance.limit-requests.reject');
+            Route::patch('/clients/{user}/upload-limit', [GovernanceController::class, 'updateClientLimit'])->name('api.governance.clients.upload-limit');
+        });
     });
 });

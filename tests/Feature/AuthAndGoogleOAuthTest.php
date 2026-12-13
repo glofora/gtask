@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OtpVerificationMail;
 use App\Models\User;
-use App\Models\Workspace;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteGoogleUser;
@@ -39,7 +41,7 @@ class AuthAndGoogleOAuthTest extends TestCase
 
     public function test_email_registration_requires_otp_before_creating_user(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         config(['gtask.allow_registration' => true]);
 
         $response = $this->post('/register', [
@@ -54,7 +56,7 @@ class AuthAndGoogleOAuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'founder@example.com']);
 
         $capturedCode = null;
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\OtpVerificationMail::class, function ($mail) use (&$capturedCode) {
+        Mail::assertSent(OtpVerificationMail::class, function ($mail) use (&$capturedCode) {
             $capturedCode = $mail->code;
 
             return $mail->hasTo('founder@example.com') && $mail->purpose === 'register';
@@ -214,5 +216,27 @@ class AuthAndGoogleOAuthTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'handoff@gmail.com', 'auth_provider' => 'google']);
+    }
+
+    public function test_google_signup_stores_long_avatar_url_in_text_column(): void
+    {
+        $this->seed(DemoDataSeeder::class);
+        config(['gtask.allow_registration' => true]);
+
+        $longAvatarUrl = 'https://lh3.googleusercontent.com/a/'.str_repeat('AbCdEf123456', 35).'=s96-c';
+        $this->assertGreaterThan(255, strlen($longAvatarUrl));
+        $this->assertSame('text', Schema::getColumnType('users', 'avatar_url'));
+
+        $this->mockGoogleUser([
+            'id' => 'google-long-avatar',
+            'email' => 'longavatar@gmail.com',
+            'name' => 'Long Avatar',
+            'avatar' => $longAvatarUrl,
+        ]);
+
+        $this->get('/auth/google/callback')->assertRedirect('/');
+
+        $user = User::where('email', 'longavatar@gmail.com')->firstOrFail();
+        $this->assertSame($longAvatarUrl, $user->avatar_url);
     }
 }

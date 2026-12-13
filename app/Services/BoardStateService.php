@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Auth;
 
 class BoardStateService
 {
-    public function __construct(private readonly RbacService $rbac)
-    {
-    }
+    public function __construct(
+        private readonly RbacService $rbac,
+        private readonly GovernanceService $governance,
+    ) {}
 
     public function resolveActor(Request $request): User
     {
@@ -166,11 +167,14 @@ class BoardStateService
                 ])->values()->all()
             : [];
 
+        $isPlatformOperator = $this->rbac->isPlatformOperator($realUser);
+
         return [
             'auth_user' => $authUserPayload,
             'active_user' => $activeUserPayload,
             'is_impersonating' => $realUser->id !== $actor->id,
             'can_switch_session' => $this->canSwitchSession($realUser),
+            'is_platform_operator' => $isPlatformOperator,
             'demo_mode' => (bool) config('gtask.demo_mode', false),
             'permissions' => $this->rbac->permissionsFor($actor),
             'roles' => $this->rbac->roleDefinitions(),
@@ -178,6 +182,7 @@ class BoardStateService
             'users' => $users,
             'invitations' => $invitations,
             'workspaces' => $workspaces,
+            'governance' => $isPlatformOperator ? $this->governance->buildPayload() : null,
         ];
     }
 

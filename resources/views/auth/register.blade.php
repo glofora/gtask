@@ -131,6 +131,12 @@
                 Sign in
             </a>
         </p>
+
+        <div class="mt-5">
+            @include('partials.support-links')
+        </div>
     </div>
+
+    @include('partials.whatsapp-fab')
 </body>
 </html>
