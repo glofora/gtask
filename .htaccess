@@ -1,0 +1,68 @@
+# Disable directory browsing
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+
+# Protect .env, hidden dotfiles, and sensitive root/application files even if mod_rewrite is disabled
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|boost\.json|vite\.config\.js|AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|LICENSE|README\.md|SECURITY\.md)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(log|sql|sqlite|sqlite-journal|db|key|pem|bak|swp|dist|env)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block hidden files and directories (e.g. .env, .env.*, .git, .htaccess) except .well-known
+    RewriteCond %{REQUEST_URI} (^|/)\.(?!well-known(?:/|$)) [NC,OR]
+    RewriteCond %{THE_REQUEST} \s/+(?:[^\s?]+/)*\.(?!well-known(?:/|$)) [NC]
+    RewriteRule ^ - [F,L]
+
+    # Block direct access to sensitive root files
+    RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|boost\.json|vite\.config\.js|AGENTS\.md|CLAUDE\.md|CONTRIBUTING\.md|LICENSE|README\.md|SECURITY\.md)$ - [F,L,NC]
+
+    # Block direct access to internal application and storage directories
+    RewriteRule ^(app|bootstrap|config|database|node_modules|resources|routes|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^storage/(app|framework|logs)(/|$) - [F,L,NC]
+    RewriteRule ^storage/.*\.key$ - [F,L,NC]
+
+    # Redirect direct /public requests back to the clean root URL (GET/HEAD only)
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+    RewriteCond %{THE_REQUEST} \s/+public(?:/([^\s?]*))?(?:\?[^\s]*)?\s [NC]
+    RewriteRule ^ /%1 [R=301,L]
+
+    # Serve public/ as the production landing root without exposing /public in the URL
+    RewriteCond %{REQUEST_URI} !^/public(?:/|$) [NC]
+    RewriteRule ^$ public/index.php [L]
+
+    RewriteCond %{REQUEST_URI} !^/public(?:/|$) [NC]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
