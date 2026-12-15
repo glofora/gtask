@@ -2,6 +2,24 @@
 
 **gTask** is a production-ready, multi-workspace Kanban, Schedule & Calendar, and Role-Based Access Control (RBAC) task management application built with **Laravel 13**, **Tailwind CSS v4**, **Alpine.js**, and **Quill**.
 
+[Open gTask](https://task.glofora.com/)
+
+## Screenshots
+
+The screenshots show a sample product launch workspace with fictional tasks and team members.
+
+### Kanban board
+
+![gTask Kanban board with Backlog, In progress, In review, and Done columns](docs/screenshots/kanban-board.webp)
+
+### Schedule and calendar
+
+![gTask monthly calendar with task deadlines and the selected day's tasks](docs/screenshots/schedule-calendar.webp)
+
+### Task details
+
+![An open gTask card with priority, due date, assignees, a rich-text brief, and a checklist](docs/screenshots/task-details.webp)
+
 ---
 
 ## Features
