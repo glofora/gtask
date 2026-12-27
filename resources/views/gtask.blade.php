@@ -398,7 +398,6 @@
             <span x-text="toast.message"></span>
         </div>
 
-        @include('partials.whatsapp-fab')
         @include('partials.modals')
     </div>
 </body>

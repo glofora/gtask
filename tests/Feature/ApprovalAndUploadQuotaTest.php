@@ -292,11 +292,11 @@ class ApprovalAndUploadQuotaTest extends TestCase
 
         $this->assertSame(600, $pendingUser->fresh()->daily_upload_limit_mb);
 
-        // Contact Us & WhatsApp links render on login & dashboard
         $this->actingAs($operator)
             ->get('/')
             ->assertOk()
             ->assertSee('https://glofora.com/contact-us.php')
+            ->assertDontSee('https://wa.me/')
             ->assertSee('Limits &amp; Approvals', false);
     }
 }

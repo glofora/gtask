@@ -47,10 +47,6 @@ return [
     */
     'contact_us_url' => env('SUPPORT_CONTACT_URL', 'https://glofora.com/contact-us.php'),
 
-    'whatsapp_number' => env('SUPPORT_WHATSAPP_NUMBER', ''),
-
-    'whatsapp_url' => env('SUPPORT_WHATSAPP_URL', ''),
-
     'support_email' => env('SUPPORT_EMAIL', 'info@glofora.com'),
 
     /*
