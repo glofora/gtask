@@ -29,6 +29,7 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('gTask');
+        $response->assertSee('href="https://github.com/glofora/gtask"', false);
         $response->assertSee('UAE Vartha');
         $response->assertSee('Share on WhatsApp');
         $response->assertSee('setBoardMode');
