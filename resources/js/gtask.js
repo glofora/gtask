@@ -1,10 +1,24 @@
 import Quill from 'quill';
+import DOMPurify from 'dompurify';
+
+function sanitizeDescription(html) {
+    return DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: [
+            'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'h1', 'h2', 'h3', 'h4',
+            'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'span', 'div',
+        ],
+        ALLOWED_ATTR: ['href', 'rel', 'data-list', 'data-language', 'class'],
+        ALLOW_DATA_ATTR: false,
+        ALLOW_ARIA_ATTR: false,
+    });
+}
 
 let quillEditor = null;
 let isSyncingQuill = false;
 
 export function gtaskApp(initialState) {
     return {
+        sanitizeDescription,
         // Core backend-synced state
         authUser: initialState.auth_user,
         activeUser: initialState.active_user,
@@ -639,7 +653,7 @@ export function gtaskApp(initialState) {
 
                 quillEditor.on('text-change', () => {
                     if (isSyncingQuill) return;
-                    const html = quillEditor.root.innerHTML;
+                    const html = sanitizeDescription(quillEditor.root.innerHTML);
                     this.cardModal.description = html === '<p><br></p>' ? '' : html;
                 });
             }
@@ -649,7 +663,7 @@ export function gtaskApp(initialState) {
             if (current.trim() === '') {
                 quillEditor.setText('');
             } else if (current.includes('<')) {
-                quillEditor.clipboard.dangerouslyPasteHTML(current);
+                quillEditor.clipboard.dangerouslyPasteHTML(sanitizeDescription(current));
             } else {
                 quillEditor.setText(current);
             }

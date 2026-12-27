@@ -154,7 +154,7 @@
                 <div
                     x-show="!permissions.edit_card"
                     class="rich-text-content rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200"
-                    x-html="cardModal.description || '<p class=\'text-slate-400\'>No description provided.</p>'"
+                    x-html="sanitizeDescription(cardModal.description) || '<p class=\'text-slate-400\'>No description provided.</p>'"
                 ></div>
             </div>
 

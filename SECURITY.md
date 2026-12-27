@@ -2,7 +2,7 @@
 
 ## Before publishing or deploying
 
-Install [Gitleaks](https://github.com/gitleaks/gitleaks/releases) and run `git config --local core.hooksPath .githooks` in each clone. The hook scans staged changes with redacted output. CI also scans history, audits dependencies, builds assets and runs the Laravel suite. npm findings of moderate severity or higher block CI. Review low-severity findings separately.
+Install [Gitleaks](https://github.com/gitleaks/gitleaks/releases) and run `git config --local core.hooksPath .githooks` in each clone. The hook scans staged changes with redacted output. CI also scans history, audits dependencies, builds assets and runs the Laravel suite. All npm advisories, including low-severity findings, block CI.
 
 1. Serve only `public/` over HTTPS. Keep the checkout, uploads containing private data, database files and backups outside the web root.
 2. Review `git diff --cached` and rebuilt assets in `public/build/`. Treat every `VITE_*` value as public. Keep npm credentials in your user configuration, since the project tracks `.npmrc`.
