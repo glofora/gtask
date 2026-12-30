@@ -26,18 +26,32 @@ class AdController extends Controller
 
     public function index(Workspace $workspace, Request $request)
     {
-        $this->access($workspace, false, true);
+        $page = substr($request->route()->getName(), 4);
+        $this->access($workspace, $page === 'preferences', in_array($page, ['index', 'preferences'], true));
         $manage = $this->roles->canEditWorkspace($request->user());
         $write = $this->roles->canManageChecklist($request->user());
         $s = $workspace->ad_settings;
         $enabled = ! empty($s['enabled']);
-        $this->planner->ensureDailyCard($workspace);
-        $rows = $enabled ? $this->planner->rows($workspace) : collect();
-        $clients = $enabled ? AdClient::whereWorkspaceId($workspace->id)->orderBy('name')->get() : collect();
         $today = $this->planner->today();
         $channels = AdPlanner::CHANNELS;
+        $data = compact('page', 'workspace', 's', 'manage', 'write', 'enabled', 'today', 'channels');
+        if ($enabled && $page !== 'preferences') {
+            $clients = AdClient::whereWorkspaceId($workspace->id)->orderBy('name');
+            if ($page === 'index') {
+                $this->planner->ensureDailyCard($workspace);
+                $data['rows'] = $this->planner->rows($workspace);
+            }
+            if ($page === 'reports') {
+                $clients->with(['posts' => fn ($query) => $query->whereBetween('published_at', [$today->startOfMonth(), $today->endOfDay()])]);
+            }
+            if ($page === 'posts') {
+                $data['posts'] = AdPost::with('client')->whereIn('ad_client_id', AdClient::whereWorkspaceId($workspace->id)->select('id'))
+                    ->latest('published_at')->latest('id')->paginate(20);
+            }
+            $data['clients'] = $clients->get();
+        }
 
-        return view('ads.index', compact('workspace', 's', 'manage', 'write', 'enabled', 'rows', 'clients', 'today', 'channels'));
+        return view('ads.'.$page, $data);
     }
 
     public function settings(Workspace $workspace, Request $request)
@@ -64,7 +78,13 @@ class AdController extends Controller
     {
         $this->planner->sync($workspace, $newClient);
 
-        return redirect()->route('ads.index', $workspace)->with('saved', 'Changes saved.');
+        $page = match (request()->route()->getName()) {
+            'ads.status', 'ads.client' => 'ads.clients',
+            'ads.post' => request('origin') === 'posts' ? 'ads.posts' : 'ads.index',
+            default => 'ads.index',
+        };
+
+        return redirect()->route($page, $workspace)->with('saved', 'Changes saved.');
     }
 
     public function save(Workspace $workspace, Request $request, ?AdClient $client = null)

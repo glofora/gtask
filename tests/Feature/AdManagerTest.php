@@ -17,6 +17,31 @@ class AdManagerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_ad_pages_are_workspace_scoped_and_settings_require_management_access(): void
+    {
+        $viewer = User::factory()->create(['handle' => 'reader', 'initials' => 'RD', 'role' => 'viewer', 'is_active' => true]);
+        $this->actingAs($viewer);
+        $workspace = Workspace::create(['code' => 'VIEW', 'name' => 'Viewer board']);
+        $workspace->members()->attach($viewer);
+        $other = Workspace::create(['code' => 'HIDE', 'name' => 'Other board']);
+        foreach ([$workspace, $other] as $board) {
+            $board->ad_settings = ['enabled' => true, 'time' => '00:00', 'days' => range(1, 7), 'staff' => null, 'list' => null];
+            $board->save();
+            $client = AdClient::create([
+                'workspace_id' => $board->id, 'name' => $board->code.' client', 'plan' => 'Monthly',
+                'starts' => '2020-01-01', 'ends' => '2099-12-31', 'targets' => ['Combined' => 2], 'creatives' => [],
+            ]);
+            $client->posts()->create(['title' => $board->code.' news', 'published_at' => now(), 'links' => ['Instagram' => 'https://example.test/story']]);
+        }
+        foreach (['index', 'clients', 'posts', 'reports'] as $page) {
+            $this->get(route('ads.'.$page, $workspace))->assertOk()->assertSee('VIEW client')
+                ->assertDontSee('HIDE client')->assertDontSee('HIDE news')->assertDontSee('Save client')->assertDontSee('Save post');
+            $this->get(route('ads.'.$page, $other))->assertForbidden();
+        }
+        $this->get(route('ads.preferences', $workspace))->assertForbidden();
+        $this->get(route('ads.posts', $workspace))->assertSee('VIEW news');
+    }
+
     public function test_pause_preserves_history_and_resume_redistributes_the_balance(): void
     {
         $this->travelTo(now('Asia/Kolkata')->setDate(2026, 12, 16)->setTime(12, 0));
