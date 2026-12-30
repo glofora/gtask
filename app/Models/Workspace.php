@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Workspace extends Model
 {
+    protected function casts(): array
+    {
+        return ['ad_settings' => 'array'];
+    }
+
     protected $fillable = [
         'code',
         'name',

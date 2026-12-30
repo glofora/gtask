@@ -106,6 +106,8 @@ class BoardStateService
                         'card_id' => $item->card_id,
                         'title' => $item->title,
                         'is_completed' => (bool) $item->is_completed,
+                        'ad_client_id' => $item->ad_client_id,
+                        'ad_paused_on' => $item->ad_paused_on,
                         'position' => $item->position,
                     ])->values()->all(),
                     'attachments' => $card->attachments->map(fn ($att) => [

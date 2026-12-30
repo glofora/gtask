@@ -296,7 +296,7 @@
                                 <label class="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
                                     <input
                                         type="checkbox"
-                                        :disabled="!permissions.manage_checklist"
+                                        :disabled="!!item.ad_client_id || !permissions.manage_checklist"
                                         :checked="item.is_completed"
                                         @change="toggleChecklistItem(item)"
                                         class="rounded border-slate-300 text-indigo-600"
@@ -304,12 +304,14 @@
                                     <span :class="item.is_completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'" x-text="item.title"></span>
                                 </label>
                                 <button
-                                    x-show="permissions.manage_checklist"
+                                    x-show="!item.ad_client_id && permissions.manage_checklist"
                                     @click="deleteChecklistItem(item)"
                                     class="text-xs text-slate-400 hover:text-rose-500"
                                 >
                                     ✕
                                 </button>
+                                <span x-show="item.ad_paused_on" :title="'Paused '+item.ad_paused_on" class="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">Paused</span>
+                                <a x-show="item.ad_client_id && !item.ad_paused_on && permissions.manage_checklist && !item.is_completed" :href="'/workspaces/'+activeWorkspace?.id+'/ads?client='+item.ad_client_id+'#entry'" class="text-xs font-bold text-indigo-600">Add post</a>
                             </div>
                         </template>
                     </div>

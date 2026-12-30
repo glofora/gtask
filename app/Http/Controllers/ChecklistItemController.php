@@ -42,6 +42,7 @@ class ChecklistItemController extends Controller
 
     public function update(Request $request, ChecklistItem $checklistItem): JsonResponse
     {
+        abort_if($checklistItem->ad_client_id, 403);
         $actor = $this->state->resolveActor($request);
         $workspace = $checklistItem->card->workspace;
 
@@ -63,6 +64,7 @@ class ChecklistItemController extends Controller
 
     public function destroy(Request $request, ChecklistItem $checklistItem): JsonResponse
     {
+        abort_if($checklistItem->ad_client_id, 403);
         $actor = $this->state->resolveActor($request);
         $workspace = $checklistItem->card->workspace;
 

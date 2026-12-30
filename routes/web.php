@@ -19,6 +19,8 @@ use App\Http\Controllers\UploadLimitRequestController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/ads.php';
+
 // Guest Authentication Routes
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

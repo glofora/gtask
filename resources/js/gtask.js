@@ -416,7 +416,7 @@ export function gtaskApp(initialState) {
         },
 
         checklistStats(card) {
-            const items = card.checklist_items || [];
+            const items = (card.checklist_items || []).filter(item => !item.ad_paused_on);
             const total = items.length;
             const done = items.filter((i) => i.is_completed).length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -817,7 +817,7 @@ export function gtaskApp(initialState) {
                 lines.push('');
                 lines.push(`*Checklist (${stats.done}/${stats.total} · ${stats.pct}%):*`);
                 checklist.forEach((item) => {
-                    lines.push(`${item.is_completed ? '✅' : '⬜'} ${item.title}`);
+                    lines.push(`${item.ad_paused_on ? '⏸️' : item.is_completed ? '✅' : '⬜'} ${item.title}`);
                 });
             }
 

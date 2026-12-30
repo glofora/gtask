@@ -1,0 +1,18 @@
+<?php
+
+use App\Http\Controllers\AdController;
+use Illuminate\Support\Facades\Route;
+
+Route::controller(AdController::class)->name('ads.')->group(function () {
+    Route::middleware(['auth', 'active'])->prefix('workspaces/{workspace}/ads')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/settings', 'settings')->name('settings');
+        Route::post('/clients/{client?}', 'save')->name('client');
+        Route::post('/clients/{client}/status', 'status')->name('status');
+        Route::post('/posts', 'post')->name('post');
+        Route::get('/reports/{client}', 'internalReport')->name('report');
+        Route::post('/revoke/{client}', 'revoke')->name('revoke');
+    });
+    Route::get('/ad-report/{client}', 'report')->middleware('signed')->name('share');
+    Route::get('/ad-media/{client}/{file}', 'image')->middleware('signed')->name('image');
+});
