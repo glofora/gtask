@@ -50,7 +50,7 @@ export function gtaskApp(initialState) {
 
         // Calendar state
         calendarScope: 'workspace', // 'workspace' | 'all'
-        calendarMode: 'grid', // 'grid' | 'agenda'
+        calendarMode: window.matchMedia('(max-width: 767px)').matches ? 'agenda' : 'grid',
         calendarYear: 2026,
         calendarMonth: 11, // 0-indexed: 11 = December 2026
         selectedDate: '2026-12-13',

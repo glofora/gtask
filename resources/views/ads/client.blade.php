@@ -14,7 +14,7 @@
                 <label>Plan<input name="plan" required maxlength="100"></label>
                 <label>Monthly counting<select name="mode" onchange="showTargets(this.form)"><option>Combined</option><option>Separate</option></select></label>
                 <label>Start<input type="date" name="starts" required value="{{ $today->toDateString() }}"></label>
-                <label>End<input type="date" name="ends" required value="{{ $today->endOfMonth()->toDateString() }}"></label>
+                <label>End date (optional)<input type="date" name="ends"><small>Leave blank to renew monthly until paused.</small></label>
             </div>
             <h3>Monthly targets</h3>
             <div class="fields">

@@ -93,7 +93,7 @@ class AdController extends Controller
         if ($client) {
             abort_unless($client->workspace_id == $workspace->id, 404);
         }
-        $data = $request->validate(['name' => 'required|string|max:100', 'contact' => 'nullable|string|max:150', 'plan' => 'required|string|max:100', 'starts' => 'required|date_format:Y-m-d', 'ends' => 'required|date_format:Y-m-d|after_or_equal:starts', 'mode' => 'required|in:Combined,Separate', 'targets' => 'required|array:Combined,Instagram,Facebook,WhatsApp,X', 'targets.*' => 'nullable|integer|min:0|max:1000', 'images' => 'nullable|array|max:8', 'images.*' => 'image|mimes:jpeg,png,webp|max:4096']);
+        $data = $request->validate(['name' => 'required|string|max:100', 'contact' => 'nullable|string|max:150', 'plan' => 'required|string|max:100', 'starts' => 'required|date_format:Y-m-d', 'ends' => 'nullable|date_format:Y-m-d|after_or_equal:starts', 'mode' => 'required|in:Combined,Separate', 'targets' => 'required|array:Combined,Instagram,Facebook,WhatsApp,X', 'targets.*' => 'nullable|integer|min:0|max:1000', 'images' => 'nullable|array|max:8', 'images.*' => 'image|mimes:jpeg,png,webp|max:4096']);
         $targets = collect($data['targets'])->filter(fn ($n, $key) => $n > 0 && (($key === 'Combined') === ($data['mode'] === 'Combined')))->map(fn ($n) => (int) $n)->all();
         if (! $targets) {
             throw ValidationException::withMessages(['targets' => 'Enter a positive monthly target for the selected mode.']);
@@ -138,12 +138,12 @@ class AdController extends Controller
     {
         $this->access($workspace);
         abort_unless($this->roles->canManageChecklist($request->user()), 403);
-        $data = $request->validate(['client' => 'required|integer', 'title' => 'required|string|max:180', 'published_at' => 'required|date_format:Y-m-d\\TH:i', 'links' => 'required|array:Instagram,Facebook,WhatsApp,X', 'links.*' => 'nullable|url:http,https|max:1500|distinct', 'poster' => 'nullable|image|mimes:jpeg,png,webp|max:4096', 'creative' => 'nullable|integer|min:0', 'whatsapp' => 'sometimes|accepted']);
+        $data = $request->validate(['client' => 'required|integer', 'title' => 'nullable|string|max:180', 'published_at' => 'required|date_format:Y-m-d\\TH:i', 'links' => 'required|array:Instagram,Facebook,WhatsApp,X', 'links.*' => 'nullable|url:http,https|max:1500|distinct', 'poster' => 'nullable|image|mimes:jpeg,png,webp|max:4096', 'creative' => 'nullable|integer|min:0', 'whatsapp' => 'sometimes|accepted']);
         DB::transaction(function () use ($workspace, $request, $data) {
             Workspace::lockForUpdate()->findOrFail($workspace->id);
             $c = AdClient::whereWorkspaceId($workspace->id)->where('active', true)->findOrFail($data['client']);
             $at = str_replace('T', ' ', $data['published_at']);
-            if ($at < $c->starts || substr($at, 0, 10) > $c->ends || $at > $this->planner->today()->format('Y-m-d H:i')) {
+            if ($at < $c->starts || ($c->ends !== null && substr($at, 0, 10) > $c->ends) || $at > $this->planner->today()->format('Y-m-d H:i')) {
                 throw ValidationException::withMessages(['published_at' => 'Choose a publication time within the plan and no later than now.']);
             }
             $links = array_filter($data['links']);
@@ -161,7 +161,7 @@ class AdController extends Controller
             })->exists()) {
                 throw ValidationException::withMessages(['links' => 'A publication URL is already recorded in this workspace.']);
             }
-            $c->posts()->create(['title' => $data['title'], 'published_at' => $at, 'links' => $links, 'poster' => $request->file('poster')?->store('ads', 'local'), 'creative' => isset($data['creative']) ? ($c->creatives[$data['creative']] ?? null) : null, 'user_id' => $request->user()->id]);
+            $c->posts()->create(['title' => $data['title'] ?? null, 'published_at' => $at, 'links' => $links, 'poster' => $request->file('poster')?->store('ads', 'local'), 'creative' => isset($data['creative']) ? ($c->creatives[$data['creative']] ?? null) : null, 'user_id' => $request->user()->id]);
         });
 
         return $this->refreshBoard($workspace);

@@ -1,6 +1,6 @@
 <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
     <!-- Board Filter Toolbar -->
-    <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/50 sm:px-6">
+    <div x-data="{filtersOpen:false}" :class="{'filters-open':filtersOpen}" class="board-tools flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/50 sm:px-6">
         <div class="flex flex-1 flex-wrap items-center gap-2.5">
             <!-- Search -->
             <div class="relative min-w-56 flex-1 sm:max-w-xs">
@@ -16,7 +16,13 @@
             </div>
 
             <!-- Priority Filter -->
+            <button type="button" class="phone-filter rounded-xl border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700"
+                aria-label="Toggle filters" :aria-expanded="filtersOpen" @click="filtersOpen=!filtersOpen"
+                :class="filtersOpen || priorityFilter!=='all' || memberFilterId!==null ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-500'">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
+            </button>
             <select
+                aria-label="Filter by priority"
                 x-model="priorityFilter"
                 class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
@@ -91,7 +97,7 @@
     </div>
 
     <!-- Kanban Columns Mode -->
-    <div x-show="boardMode === 'kanban'" class="nb-scroll flex-1 overflow-x-auto overflow-y-hidden p-4 sm:p-6">
+    <div x-show="boardMode === 'kanban'" class="task-columns nb-scroll flex-1 overflow-x-auto overflow-y-hidden p-4 sm:p-6">
         <template x-if="activeWorkspace">
             <div class="flex h-full items-start gap-4">
                 <template x-for="list in activeWorkspace.lists" :key="list.id">
@@ -340,7 +346,7 @@
                         </div>
 
                         <div x-show="cardsForList(list.id).length > 0" class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
+                            <table class="task-list w-full text-left text-sm">
                                 <thead class="border-b border-slate-100 text-[11px] font-semibold tracking-wider text-slate-400 uppercase dark:border-slate-800">
                                     <tr>
                                         <th class="px-4 py-2.5">Task</th>
@@ -367,9 +373,11 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="px-4 py-3" @click.stop>
+                                            <td class="px-4 py-3">
                                                 <select
+                                                    @click.stop
                                                     x-show="permissions.move_card"
+                                                    aria-label="Move task to list"
                                                     :value="card.board_list_id"
                                                     @change="moveCard(card.id, $event.target.value)"
                                                     class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -418,10 +426,10 @@
                                                     </template>
                                                 </div>
                                             </td>
-                                            <td class="px-4 py-3 text-right" @click.stop>
+                                            <td class="px-4 py-3 text-right">
                                                 <button
                                                     type="button"
-                                                    @click="openShareModal(card)"
+                                                    @click.stop="openShareModal(card)"
                                                     title="Share to WhatsApp"
                                                     class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-emerald-600 hover:bg-emerald-50 dark:border-slate-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
                                                 >

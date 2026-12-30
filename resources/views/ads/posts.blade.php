@@ -12,7 +12,7 @@
             @php($c=$post->client)
             <tr>
                 <td>@include('ads.identity')</td>
-                <td data-label="Headline">{{ $post->title }}</td>
+                <td data-label="Headline">{{ $post->title ?? '—' }}</td>
                 <td data-label="Published">{{ $today->parse($post->published_at)->format('j M Y') }}<small>{{ substr($post->published_at,11,5) }}</small></td>
                 <td data-label="Channels">
                     @foreach($post->links as $channel=>$link)

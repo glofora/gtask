@@ -56,7 +56,7 @@
 <div class="row mb-3">@foreach(\App\Services\AdPlanner::CHANNELS as $channel)<p>{{ $channel }} · {{ $client->credits($posts,$channel) }}</p>@endforeach</div>
 <table><tr><th>Published</th><th>Headline</th><th>Channels</th><th>Proof</th></tr>
 @forelse($posts as $post)
-<tr><td>{{ $post->published_at }}</td><td>{{ $post->title }}</td><td>
+<tr><td>{{ $post->published_at }}</td><td>{{ $post->title ?? '—' }}</td><td>
 @foreach($post->links as $channel=>$url)
 @if($url)<a href="{{ $url }}" rel="noreferrer" target="_blank">{{ $channel }}</a>@else{{ $channel }}@endif<br>
 @endforeach</td><td>

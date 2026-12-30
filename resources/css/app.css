@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'quill/dist/quill.snow.css';
 @import './ads.css';
+@import './mobile.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

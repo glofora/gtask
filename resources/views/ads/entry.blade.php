@@ -15,7 +15,7 @@
 @php($selected=old('client',request('client',($rows ?? collect())->first()['client']->id??$clients->firstWhere('active',true)->id)))
 @foreach($clients->where('active',true) as $c)<option value="{{ $c->id }}" @selected($selected==$c->id)>{{ $c->name }}</option>@endforeach
 </select></label>
-<label>News headline<input name="title" required value="{{ old('title') }}"></label>
+<label>News headline (optional)<input name="title" maxlength="180" value="{{ old('title') }}"></label>
 <label>Published (IST)<input name="published_at" type="datetime-local" required value="{{ old('published_at',$today->format('Y-m-d\TH:i')) }}"></label></div>
 @foreach($clients->where('active',true) as $c)
 @if($c->creatives)

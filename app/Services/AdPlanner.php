@@ -24,10 +24,10 @@ class AdPlanner
         $date = $now->toDateString();
         $days = $workspace->ad_settings['days'];
         $rows = collect();
-        $clients = AdClient::whereWorkspaceId($workspace->id)->where('active', true)->where('starts', '<=', $date)->where('ends', '>=', $date)->with(['posts' => fn ($q) => $q->whereBetween('published_at', [$now->startOfMonth(), $now->endOfDay()])])->orderBy('id')->get();
+        $clients = AdClient::whereWorkspaceId($workspace->id)->where('active', true)->where('starts', '<=', $date)->where(fn ($query) => $query->whereNull('ends')->orWhere('ends', '>=', $date))->with(['posts' => fn ($q) => $q->whereBetween('published_at', [$now->startOfMonth(), $now->endOfDay()])])->orderBy('id')->get();
         foreach ($clients as $client) {
             $workingDates = [];
-            for ($d = $now->startOfMonth(); $d->month === $now->month && $d->toDateString() <= $client->ends; $d = $d->addDay()) {
+            for ($d = $now->startOfMonth(); $d->month === $now->month && ($client->ends === null || $d->toDateString() <= $client->ends); $d = $d->addDay()) {
                 if ($d->toDateString() >= max($client->starts, $client->resumed_on) && in_array($d->dayOfWeekIso, $days)) {
                     $workingDates[] = $d->toDateString();
                 }

@@ -1,0 +1,79 @@
+.phone-nav, .phone-session, .phone-filter, [data-install] {display:none}
+@media (max-width:767px) {
+    .task-shell {height:100dvh}
+    .task-shell header {padding:10px 14px;flex-wrap:nowrap;gap:8px}
+    .task-shell header > div:first-child {flex:1;gap:8px}
+    .task-shell header > div:first-child > div {min-width:0;gap:8px}
+    .task-shell header h2 {font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .task-shell header p,.session-tools > div,.session-tools > button:last-child {display:none}
+    .session-tools {gap:5px;flex-shrink:0}
+    .phone-session,[data-install]:not([hidden]) {display:block}
+    .task-shell aside {overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+    .task-shell aside > .nb-scroll {flex-shrink:0;flex-basis:auto;overflow:visible}
+    .task-shell header button,.task-shell aside button {min-height:40px}
+    .task-shell header button {min-width:40px}
+    .task-shell header [title="Workspace Settings"] {min-width:30px}
+    .phone-nav {
+        position:relative;display:flex;align-items:center;justify-content:space-around;
+        flex:none;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+        box-shadow:0 -3px 15px #0f172a05;
+    }
+    .phone-nav button {
+        display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;
+        min-height:50px;gap:3px;border-radius:14px;font-size:11px;font-weight:600;
+    }
+    .phone-nav svg {width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .phone-nav [aria-pressed=true] {color:#4f46e5}
+    .dark .phone-nav [aria-pressed=true] {color:#a5b4fc}
+    .phone-nav .phone-add {
+        flex:0 0 52px;height:52px;background:#4f46e5;color:#fff;border-radius:18px;
+        box-shadow:0 5px 14px #4338ca40;transform:translateY(-9px);margin:0 5px;
+    }
+    .phone-add svg {width:26px;height:26px}
+    .phone-nav button:active {opacity:.7}
+    .board-tools {padding:8px 14px;gap:8px;max-height:32dvh;overflow-y:auto}
+    .board-tools > div:first-child {min-width:0;gap:8px}
+    .board-tools > div:first-child > div:first-child {min-width:0;flex:1}
+    .board-tools input,.board-tools select {min-height:42px;font-size:16px}
+    .board-tools input::placeholder {font-size:13px}
+    .phone-filter {display:grid;place-items:center;min-width:44px;min-height:42px}
+    .board-tools:not(.filters-open) > div:last-child,
+    .board-tools:not(.filters-open) select,
+    .board-tools:not(.filters-open) > div:first-child > div:last-child,
+    .board-tools > div:last-child > div:first-child {display:none}
+    .board-tools.filters-open > div:first-child {flex-basis:100%}
+    .board-tools.filters-open select {flex-basis:100%}
+    .board-tools.filters-open > div:first-child > div:last-child {flex-wrap:wrap;gap:6px}
+    .board-tools.filters-open button {min-width:38px;min-height:40px;margin:0}
+    .task-columns {scroll-snap-type:x proximity;scroll-padding-inline:14px;padding:14px}
+    .task-columns > div > div {width:min(100%,360px);scroll-snap-align:start}
+    .task-columns article {overflow-wrap:anywhere}
+    .task-columns button,.task-list button,.task-list select {min-height:36px;min-width:36px}
+    .task-columns select,.task-list select {max-width:100%}
+    .task-list,.task-list tbody {display:block}
+    .task-list thead {display:none}
+    .task-list tbody tr {
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        align-items:center;gap:10px;padding:15px 16px;
+    }
+    .task-list td {display:block;min-width:0;padding:0;overflow-wrap:anywhere}
+    .task-list td:first-child {grid-column:1/-1}
+    .task-list td:first-child > div {min-width:0}
+    .task-list td:nth-child(3),.task-list td:nth-child(5) {justify-self:end}
+    .task-list td:nth-child(4)::before {content:"Due ";color:#78869b}
+    .task-list td:nth-child(6) > div {flex-wrap:wrap}
+    .task-list td:last-child button {padding:6px 14px;font-size:12px}
+    .task-shell section:has(.task-list) > div:first-child {flex-wrap:wrap;gap:4px}
+    .task-shell section:has(.task-list) h3 {overflow-wrap:anywhere}
+    .task-shell .fixed.inset-0.z-50 > div {max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:16px}
+    .task-shell .fixed.inset-0.z-50 input:not([type=checkbox]),.task-shell .fixed.inset-0.z-50 select,
+    body.ads input:not([type=checkbox],[type=radio]),body.ads select {font-size:16px}
+    body.ads button,body.ads .btn {min-height:42px}
+    body.ads main {padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+}
+@media(max-width:767px) and (max-height:500px) {
+    .phone-nav {padding-block:2px}
+    .phone-nav button {min-height:40px;flex-direction:row;gap:5px}
+    .phone-nav .phone-add {height:40px;transform:none}
+    .task-shell header {padding-block:4px}
+}

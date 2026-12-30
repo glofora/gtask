@@ -19,11 +19,11 @@
         <tbody>
         @foreach($clients as $c)
             @php
-                $state = !$c->active ? 'Paused' : ($c->ends < $today->toDateString() ? 'Ended' : ($c->starts > $today->toDateString() ? 'Scheduled' : 'Active'));
+                $state = !$c->active ? 'Paused' : ($c->ends !== null && $c->ends < $today->toDateString() ? 'Ended' : ($c->starts > $today->toDateString() ? 'Scheduled' : 'Active'));
             @endphp
             <tr data-name="{{ $c->name }}" x-show="(!status || status==='{{ $state }}') && $el.dataset.name.toLowerCase().includes(query.toLowerCase())">
                 <td>@include('ads.identity')</td>
-                <td data-label="Plan dates">{{ $today->parse($c->starts)->format('j M Y') }}<small>to {{ $today->parse($c->ends)->format('j M Y') }}</small></td>
+                <td data-label="Plan dates">{{ $today->parse($c->starts)->format('j M Y') }}<small>{{ $c->ends ? 'to '.$today->parse($c->ends)->format('j M Y') : 'No end date' }}</small></td>
                 <td data-label="Monthly target">@foreach($c->targets as $channel=>$goal)<div><span class="channel" data-channel="{{ $channel }}">{{ $channel }} · {{ $goal }}</span></div>@endforeach</td>
                 <td data-label="Status"><span class="badge {{ $state==='Active'?'good':($state==='Paused'?'warn':'neutral') }}">{{ $state }}</span>
                     @if(!$c->active)<small>{{ $c->paused_on }}</small>

@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.pwa')
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>gTask — Multi-Workspace Kanban &amp; RBAC Task Suite</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -11,7 +11,7 @@
     <div
         x-data="gtaskApp(@js($bootstrap))"
         x-cloak
-        class="flex h-screen overflow-hidden"
+        class="task-shell flex h-screen overflow-hidden"
     >
         <!-- Mobile sidebar backdrop -->
         <div
@@ -183,6 +183,18 @@
 
             <!-- Sidebar Footer: Support, Active RBAC Role + Backup Controls -->
             <div class="space-y-2.5 border-t border-slate-200 p-3 dark:border-slate-800">
+                <template x-if="canSwitchSession">
+                    <div class="phone-session">
+                        <label>Preview as
+                            <select :value="activeUser?.id" @change="switchActiveUser($event.target.value)" class="w-full rounded-lg border border-amber-300 p-2 dark:bg-slate-900">
+                                <template x-for="u in users.filter(x => x.is_active)" :key="u.id">
+                                    <option :value="u.id" :selected="u.id === activeUser?.id" x-text="u.name"></option>
+                                </template>
+                            </select>
+                        </label>
+                    </div>
+                </template>
+                <button type="button" data-install hidden class="w-full rounded-xl bg-indigo-600 p-3 text-sm font-semibold text-white">Install gTask</button>
                 @include('partials.support-links')
 
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700/80 dark:bg-slate-800/60">
@@ -255,6 +267,7 @@
                 <div class="flex min-w-0 items-center gap-3">
                     <button
                         @click="sidebarOpen = true"
+                        aria-label="Open workspace menu"
                         class="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
                     >
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -305,8 +318,9 @@
                 </div>
 
                 <!-- Right Session Switcher, Theme Toggle, Add Card -->
-                <div class="flex items-center gap-2.5">
+                <div class="session-tools flex items-center gap-2.5">
                     <!-- Active Session Switcher (Admin / Demo Mode) -->
+                    <button x-show="isImpersonating" @click="exitPreview()" class="phone-session rounded-lg bg-amber-100 px-2 text-xs font-semibold text-amber-900">Exit preview</button>
                     <template x-if="canSwitchSession">
                         <div class="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-2.5 py-1.5 dark:border-amber-700/70 dark:bg-amber-950/30">
                             <template x-if="activeUser?.avatar_url">
@@ -404,6 +418,7 @@
                     @include('partials.governance-view')
                 </template>
             </main>
+            @include('partials.mobile-nav')
         </div>
 
         <!-- Toast notification -->

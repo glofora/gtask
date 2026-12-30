@@ -17,6 +17,49 @@ class AdManagerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_ongoing_plan_renews_until_paused_and_accepts_posts_without_headlines(): void
+    {
+        $this->travelTo(now('Asia/Kolkata')->setDate(2026, 12, 31)->setTime(12, 0));
+        $this->actingAs(User::factory()->create(['handle' => 'admin', 'initials' => 'AD', 'role' => 'admin', 'is_active' => true]));
+        $workspace = Workspace::create(['name' => 'Monthly', 'code' => 'MON']);
+        $workspace->ad_settings = ['enabled' => true, 'time' => '00:00', 'days' => range(1, 7), 'list' => null, 'staff' => null];
+        $workspace->save();
+        $plan = [
+            'name' => 'Ongoing', 'plan' => 'Monthly', 'starts' => '2026-12-01', 'ends' => '',
+            'mode' => 'Combined', 'targets' => ['Combined' => 40],
+        ];
+        $this->post(route('ads.client', $workspace), $plan)->assertSessionHasNoErrors();
+        $client = AdClient::sole();
+        $this->assertNull($client->ends);
+        $this->post(route('ads.client', $workspace), ['name' => 'Fixed', 'ends' => '2026-12-31'] + $plan)->assertSessionHasNoErrors();
+        $this->get(route('ads.clients', $workspace))->assertSee('No end date');
+        $post = ['client' => $client->id, 'published_at' => '2026-12-31T10:00', 'links' => ['Instagram' => 'https://example.test/dec']];
+        $this->post(route('ads.post', $workspace), $post)->assertSessionHasNoErrors();
+        $this->assertNull($client->posts()->sole()->title);
+        $planner = app(AdPlanner::class);
+        $this->travel(1)->day();
+        $planner->ensureDailyCard($workspace);
+        $row = $planner->rows($workspace)->sole();
+        $this->assertTrue($row['client']->is($client));
+        $this->assertSame(40, $row['goal']);
+        $this->assertSame(0, $row['count']);
+        $this->assertTrue($workspace->cards()->where('ad_day', '2027-01-01')->exists());
+        $post = ['title' => '', 'published_at' => '2027-01-01T10:00', 'links' => ['Instagram' => 'https://example.test/jan']] + $post;
+        $this->post(route('ads.post', $workspace), ['client' => AdClient::whereName('Fixed')->sole()->id] + $post)->assertSessionHasErrors('published_at');
+        $this->post(route('ads.post', $workspace), $post)->assertRedirect();
+        $this->assertSame(1, $planner->rows($workspace)->sole()['count']);
+        $this->get(route('ads.posts', $workspace))->assertOk()->assertSee('—');
+        $this->get(route('ads.report', [$workspace, $client]))->assertOk()->assertSee('—');
+        $status = route('ads.status', [$workspace, $client]);
+        $this->post($status, ['active' => 0])->assertRedirect();
+        $this->travel(31)->days();
+        $planner->ensureDailyCard($workspace);
+        $this->assertFalse($workspace->cards()->where('ad_day', '2027-02-01')->exists());
+        $this->post($status, ['active' => 1])->assertRedirect();
+        $this->assertSame(40, $planner->rows($workspace)->sole()['goal']);
+        $this->assertNull($client->refresh()->ends);
+    }
+
     public function test_ad_pages_are_workspace_scoped_and_settings_require_management_access(): void
     {
         $viewer = User::factory()->create(['handle' => 'reader', 'initials' => 'RD', 'role' => 'viewer', 'is_active' => true]);
