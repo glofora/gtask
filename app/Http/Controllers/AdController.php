@@ -27,7 +27,7 @@ class AdController extends Controller
     public function index(Workspace $workspace, Request $request)
     {
         $page = substr($request->route()->getName(), 4);
-        $this->access($workspace, $page === 'preferences', in_array($page, ['index', 'preferences'], true));
+        $this->access($workspace, $page === 'preferences', in_array($page, ['index', 'preferences', 'plugins'], true));
         $manage = $this->roles->canEditWorkspace($request->user());
         $write = $this->roles->canManageChecklist($request->user());
         $s = $workspace->ad_settings;
@@ -35,7 +35,7 @@ class AdController extends Controller
         $today = $this->planner->today();
         $channels = AdPlanner::CHANNELS;
         $data = compact('page', 'workspace', 's', 'manage', 'write', 'enabled', 'today', 'channels');
-        if ($enabled && $page !== 'preferences') {
+        if ($enabled && in_array($page, ['index', 'clients', 'posts', 'reports'], true)) {
             $clients = AdClient::whereWorkspaceId($workspace->id)->orderBy('name');
             if ($page === 'index') {
                 $this->planner->ensureDailyCard($workspace);
@@ -69,6 +69,8 @@ class AdController extends Controller
         $workspace->save();
         if (! $s['enabled']) {
             AdClient::whereWorkspaceId($workspace->id)->increment('revision');
+
+            return redirect()->route('ads.plugins', $workspace)->with('saved', 'Ad Manager disabled.');
         }
 
         return $this->refreshBoard($workspace);

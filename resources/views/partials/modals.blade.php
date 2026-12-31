@@ -311,7 +311,7 @@
                                     ✕
                                 </button>
                                 <span x-show="item.ad_paused_on" :title="'Paused '+item.ad_paused_on" class="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">Paused</span>
-                                <a x-show="item.ad_client_id && !item.ad_paused_on && permissions.manage_checklist && !item.is_completed" :href="'/workspaces/'+activeWorkspace?.id+'/ads?client='+item.ad_client_id+'#entry'" class="text-xs font-bold text-indigo-600">Add post</a>
+                                <a x-show="activeWorkspace?.ads_enabled && item.ad_client_id && !item.ad_paused_on && permissions.manage_checklist && !item.is_completed" :href="'/workspaces/'+activeWorkspace?.id+'/ads?client='+item.ad_client_id+'#entry'" class="text-xs font-bold text-indigo-600">Add post</a>
                             </div>
                         </template>
                     </div>

@@ -17,6 +17,33 @@ class AdManagerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_workspace_plugins_and_documentation_follow_activation_and_membership(): void
+    {
+        $admin = User::factory()->create(['handle' => 'admin', 'initials' => 'AD', 'role' => 'admin', 'is_active' => true, 'is_approved' => true]);
+        $member = User::factory()->create(['handle' => 'member', 'initials' => 'ME', 'role' => 'member', 'is_active' => true, 'is_approved' => true]);
+        $workspace = Workspace::create(['name' => 'News', 'code' => 'NW']);
+        $other = Workspace::create(['name' => 'Studio', 'code' => 'ST']);
+        $workspace->members()->attach($member);
+        $plugins = route('ads.plugins', $workspace);
+        $docs = route('ads.documentation', $workspace);
+        $settings = route('ads.settings', $workspace);
+        $schedule = ['days' => range(1, 7), 'time' => '00:00', 'list' => null, 'staff' => null];
+
+        $this->actingAs($member)->get($plugins)->assertOk()->assertSee('Ask a workspace manager')->assertDontSee('Set up Ad Manager');
+        $this->get(route('ads.plugins', $other))->assertForbidden();
+        $this->post($settings, $schedule + ['enabled' => 1])->assertForbidden();
+        $this->get($docs)->assertNotFound();
+        $this->actingAs($admin)->get($plugins)->assertOk()->assertSee('Set up Ad Manager')->assertDontSee('Open Ad Manager');
+        $this->post($settings, $schedule + ['enabled' => 1])->assertRedirect(route('ads.index', $workspace));
+        $this->getJson(route('api.bootstrap'))->assertJsonPath('workspaces.0.ads_enabled', true)->assertJsonPath('workspaces.1.ads_enabled', false);
+        $this->get($plugins)->assertOk()->assertSee('Open Ad Manager')->assertSee($docs);
+        $this->actingAs($member)->get($docs)->assertOk()->assertSee('Daily targets')->assertDontSee(route('ads.preferences', $workspace));
+        $this->assertSame(0, $workspace->cards()->count());
+        $this->actingAs($admin)->post($settings, $schedule + ['enabled' => 0])->assertRedirect($plugins);
+        $this->getJson(route('api.bootstrap'))->assertJsonPath('workspaces.0.ads_enabled', false);
+        $this->get($docs)->assertNotFound();
+    }
+
     public function test_ongoing_plan_renews_until_paused_and_accepts_posts_without_headlines(): void
     {
         $this->travelTo(now('Asia/Kolkata')->setDate(2026, 12, 31)->setTime(12, 0));

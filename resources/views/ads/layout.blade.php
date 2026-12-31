@@ -6,11 +6,12 @@
     @php
         $public = $public ?? false;
         $page = $page ?? 'reports';
-        $titles = ['index'=>'Overview','clients'=>'Clients','posts'=>'Post history','reports'=>'Reports','preferences'=>'Settings'];
+        $titles = ['index'=>'Overview','clients'=>'Clients','posts'=>'Post history','reports'=>'Reports','preferences'=>'Settings','documentation'=>'Documentation'];
+        $catalog = $page === 'plugins';
         $manage = $manage ?? (!$public && app(\App\Services\RbacService::class)->canEditWorkspace(auth()->user()));
         $enabled = $enabled ?? true;
     @endphp
-    <title>{{ $public ? $client->name : $titles[$page] }} · Ad Manager · gTask</title>
+    <title>{{ $catalog ? 'Plugins' : ($public ? $client->name : $titles[$page]).' · Ad Manager' }} · gTask</title>
     <script>document.documentElement.classList.toggle('dark',localStorage.getItem('gtask_theme')==='dark')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -21,18 +22,21 @@
     <aside id="ad-nav" aria-label="Workspace navigation">
         <div class="brand">
             <span class="tile">@include('ads.icon',['icon'=>'logo'])</span>
-            <div><b>gTask</b><small>Ad Manager</small></div>
+            <div><b>gTask</b><small>{{ $catalog ? 'Plugins' : 'Ad Manager' }}</small></div>
             <button class="mobile" aria-label="Close sidebar" @click="drawer=false">@include('ads.icon',['icon'=>'close'])</button>
         </div>
         <nav>
             <a href="{{ route('home') }}" onclick="localStorage.setItem('gtask_workspace_id','{{ $workspace->id }}')">@include('ads.icon',['icon'=>'board']) Back to board</a>
+            <a href="{{ route('ads.plugins',$workspace) }}" @if($catalog) aria-current="page" @endif>@include('ads.icon',['icon'=>'plugins']) Plugins</a>
+            @if($enabled)
             <h3>Ad Manager</h3>
             @foreach($titles as $key=>$title)
-                @continue(($key==='preferences' && !$manage) || (!$enabled && !in_array($key,['index','preferences'])))
+                @continue($key==='preferences' && !$manage)
                 <a href="{{ route('ads.'.$key,$workspace) }}" @if($page===$key) aria-current="page" @endif>
                     @include('ads.icon',['icon'=>$key]) {{ $title }}
                 </a>
             @endforeach
+            @endif
         </nav>
         <div class="account"><span class="avatar">{{ auth()->user()->initials }}</span><div><b>{{ auth()->user()->name }}</b><small>{{ ucfirst(auth()->user()->role) }}</small></div></div>
     </aside>
@@ -41,7 +45,7 @@
             <button class="square" aria-label="Toggle navigation" aria-controls="ad-nav" @click="window.innerWidth<1024 ? drawer=!drawer : compact=!compact">@include('ads.icon',['icon'=>'menu'])</button>
             <span class="workspace-code">{{ $workspace->code }}</span>
             <strong class="truncate">{{ $workspace->name }}</strong>
-            <span class="crumb">/ &nbsp; Ad Manager</span>
+            <span class="crumb">/ &nbsp; {{ $catalog ? 'Plugins' : 'Ad Manager' }}</span>
             <button class="square ml-auto" aria-label="Toggle theme" @click="localStorage.setItem('gtask_theme',document.documentElement.classList.toggle('dark')?'dark':'light')">@include('ads.icon',['icon'=>'theme'])</button>
         </header>
 @else

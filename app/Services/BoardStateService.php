@@ -79,6 +79,7 @@ class BoardStateService
             return [
                 'id' => $ws->id,
                 'code' => $ws->code,
+                'ads_enabled' => ! empty($ws->ad_settings['enabled']),
                 'name' => $ws->name,
                 'description' => $ws->description,
                 'theme_accent' => $ws->theme_accent,

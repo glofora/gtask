@@ -8,7 +8,8 @@
     <section>
         <div class="heading">
             <h2>Workspace plugin</h2>
-            <label><input type="checkbox" name="enabled" value="1" @checked(old('enabled',$enabled))> Enable Ad Manager</label>
+            <input type="hidden" name="enabled" value="0">
+            <label><input type="checkbox" name="enabled" value="1" @checked(old('enabled',$enabled || request()->boolean('setup')))> Enable Ad Manager</label>
         </div>
         <p>Turning off Ad Manager stops new tasks and revokes shared report links.</p>
     </section>
