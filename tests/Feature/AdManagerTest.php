@@ -17,6 +17,28 @@ class AdManagerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_plugin_switch_preserves_schedule_and_only_changes_the_selected_workspace(): void
+    {
+        $this->actingAs(User::factory()->create(['handle' => 'admin', 'initials' => 'AD', 'role' => 'admin', 'is_active' => true, 'is_approved' => true]));
+        $workspace = Workspace::create(['name' => 'News', 'code' => 'NW']);
+        $other = Workspace::create(['name' => 'Studio', 'code' => 'ST']);
+        $plugins = route('ads.plugins', $workspace);
+        $switch = route('ads.activation', $workspace);
+        $this->get($plugins)->assertSee('aria-checked="false"', false);
+        $this->patch($switch, [])->assertSessionHasErrors('enabled');
+        $this->patch($switch, ['enabled' => '1'])->assertRedirect($plugins);
+        $this->get($plugins)->assertSee('aria-checked="true"', false);
+        $this->assertSame(range(1, 7), $workspace->refresh()->ad_settings['days']);
+        $this->assertSame('00:00', $workspace->ad_settings['time']);
+        $schedule = ['days' => [1, 3, 5], 'time' => '09:15', 'list' => null, 'staff' => null];
+        $this->post(route('ads.settings', $workspace), $schedule + ['enabled' => 1])->assertSessionHasNoErrors();
+        foreach ([false, true] as $enabled) {
+            $this->patch($switch, ['enabled' => (int) $enabled])->assertRedirect($plugins);
+            $this->assertEquals($schedule + ['enabled' => $enabled], $workspace->refresh()->ad_settings);
+            $this->assertEmpty($other->refresh()->ad_settings);
+        }
+    }
+
     public function test_workspace_plugins_and_documentation_follow_activation_and_membership(): void
     {
         $admin = User::factory()->create(['handle' => 'admin', 'initials' => 'AD', 'role' => 'admin', 'is_active' => true, 'is_approved' => true]);
@@ -30,6 +52,8 @@ class AdManagerTest extends TestCase
         $schedule = ['days' => range(1, 7), 'time' => '00:00', 'list' => null, 'staff' => null];
 
         $this->actingAs($member)->get($plugins)->assertOk()->assertSee('Ask a workspace manager')->assertDontSee('Set up Ad Manager');
+        $this->get($plugins)->assertDontSee('role="switch"', false);
+        $this->patch(route('ads.activation', $workspace), ['enabled' => 1])->assertForbidden();
         $this->get(route('ads.plugins', $other))->assertForbidden();
         $this->post($settings, $schedule + ['enabled' => 1])->assertForbidden();
         $this->get($docs)->assertNotFound();

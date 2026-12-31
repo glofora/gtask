@@ -13,6 +13,7 @@ Route::controller(AdController::class)->name('ads.')->group(function () {
         Route::get('/documentation', 'index')->name('documentation');
         Route::get('/settings', 'index')->name('preferences');
         Route::post('/settings', 'settings')->name('settings');
+        Route::patch('/activation', 'activation')->name('activation');
         Route::post('/clients/{client?}', 'save')->name('client');
         Route::post('/clients/{client}/status', 'status')->name('status');
         Route::post('/posts', 'post')->name('post');

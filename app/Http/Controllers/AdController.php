@@ -54,6 +54,14 @@ class AdController extends Controller
         return view('ads.'.$page, $data);
     }
 
+    public function activation(Workspace $workspace, Request $request)
+    {
+        $this->access($workspace, true, true);
+        $request->validate(['enabled' => 'required|boolean']);
+
+        return $this->saveSettings($workspace, $request->boolean('enabled'));
+    }
+
     public function settings(Workspace $workspace, Request $request)
     {
         $this->access($workspace, true, true);
@@ -64,16 +72,33 @@ class AdController extends Controller
         if ($s['staff']) {
             $workspace->members()->whereKey($s['staff'])->firstOrFail();
         }
-        $s['enabled'] = $request->boolean('enabled');
-        $workspace->ad_settings = $s;
-        $workspace->save();
-        if (! $s['enabled']) {
-            AdClient::whereWorkspaceId($workspace->id)->increment('revision');
+        return $this->saveSettings($workspace, $request->boolean('enabled'), $s);
+    }
 
-            return redirect()->route('ads.plugins', $workspace)->with('saved', 'Ad Manager disabled.');
-        }
+    private function saveSettings(Workspace $workspace, bool $enabled, ?array $schedule = null)
+    {
+        return DB::transaction(function () use ($workspace, $enabled, $schedule) {
+            $workspace = Workspace::lockForUpdate()->findOrFail($workspace->id);
+            $previous = $workspace->ad_settings ?? [];
+            $defaults = ['days' => range(1, 7), 'time' => '00:00', 'list' => null, 'staff' => null];
+            $workspace->ad_settings = ['enabled' => $enabled] + ($schedule ?? $previous) + $defaults;
+            $workspace->save();
 
-        return $this->refreshBoard($workspace);
+            if (! $enabled && ! empty($previous['enabled'])) {
+                AdClient::whereWorkspaceId($workspace->id)->increment('revision');
+            }
+
+            if ($enabled && $schedule !== null) {
+                return $this->refreshBoard($workspace);
+            }
+
+            if ($enabled) {
+                $this->planner->ensureDailyCard($workspace);
+            }
+
+            return redirect()->route('ads.plugins', $workspace)
+                ->with('saved', $enabled ? 'Ad Manager enabled.' : 'Ad Manager disabled.');
+        });
     }
 
     private function refreshBoard(Workspace $workspace, ?AdClient $newClient = null)

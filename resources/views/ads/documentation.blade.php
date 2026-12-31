@@ -20,6 +20,7 @@
     </section>
     <section id="setup" class="space-y-3">
         <h2>01 · Workspace setup</h2>
+        <p>Use the switch at the top right of the Ad Manager card in Plugins to enable it immediately. First use defaults to midnight IST every day. Turning it back on restores the saved schedule.</p>
         <p>Admins and managers can open Plugins → Set up Ad Manager. Check Enable Ad Manager, select the task time, board list and assignee, then choose the working days. Clear Sun if your team takes Sundays off. Save settings to show Ad Manager in this workspace.</p>
         <p>Leave the list or assignee blank to use the first board list or create an unassigned task. To change these choices later, open Settings.</p>
         <p>Disabling the plugin hides its menu, stops new daily tasks and invalidates shared report links. Existing cards and recorded posts remain. Re-enable it from Plugins.</p>
