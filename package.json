@@ -19,6 +19,6 @@
     "dependencies": {
         "alpinejs": "^3.17.6",
         "dompurify": "3.5.2",
-        "quill": "2.0.2"
+        "quill": "2.0.3"
     }
 }
